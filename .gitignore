@@ -1,3 +1,8 @@
 node_modules/
+
 .env
+
 *.log
+
+grana-data.json
+grana-data.json.tmp
