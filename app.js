@@ -26,6 +26,11 @@ const commands = {
         description: "mostra o saldo atual",
         run: () => printBalance(loadEntries()),
     },
+    remover: {
+        usage: "remover <id>",
+        description: "remove um lançamento pelo id do extrato",
+        run: ([idText]) => removeEntry(idText)
+    },
     ajuda: {
         usage: "ajuda",
         description: "mostra esta ajuda",
@@ -75,7 +80,7 @@ function printStatement() {
 
     for (const entry of entries) {
         const sign = entry.type === "gasto" ? "-" : "+";
-        console.log(`${formatDate(entry.createdAt)}  ${sign} ${formatCents(entry.amountCents).padStart(12)} ${entry.category}`);
+        console.log(`${entry.id.slice(0, 8)}  ${formatDate(entry.createdAt)}  ${sign} ${formatCents(entry.amountCents).padStart(12)} ${entry.category}`);
     }
 
     const totals = calculateTotals(entries);
@@ -90,6 +95,37 @@ function printBalance(entries) {
     if (balanceCents < 0) {
         console.warn("Atenção: seu saldo está negativo");
     }
+}
+
+function removeEntry(idText) {
+    const idPrefix = idText?.trim().toLowerCase();
+    if (!idPrefix) {
+        console.error("Informe o id. Veja os ids no extrato: node app.js extrato");
+        return ExitCode.FAILURE;
+    }
+
+    const entries = loadEntries();
+    const matchIndexes = [];
+    for (const [index, entry] of entries.entries()) {
+        if (entry.id.startsWith(idPrefix)) {
+            matchIndexes.push(index);
+        }
+    }
+
+    if (matchIndexes.length === 0) {
+        console.error(`Nenhum lançamento com o id: "${idPrefix}."`);
+        return ExitCode.FAILURE;
+    }
+
+    if (matchIndexes.length > 1) {
+        console.error(`O id "${idPrefix}" serve para ${matchIndexes.length} lançamentos. Digite mais caracteres.`);
+        return ExitCode.FAILURE;
+    }
+
+    const [removed] = entries.splice(matchIndexes[0], 1);
+    saveEntries(entries);
+    console.log(`Removido: ${removed.type} de ${formatCents(removed.amountCents)} em ${removed.category} (${formatDate(removed.createdAt)})`);
+    printBalance(entries);
 }
 
 function printHelp() {
