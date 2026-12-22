@@ -1,21 +1,46 @@
 // Grana: personal finance tracker for the terminal.
-// Usage:
-//   node app.js <gasto|receita> <amount> <category>
-//   node app.js extrato
+// Usage: run "node app.js ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.js";
 import { loadEntries, saveEntries } from "./src/storage.js";
 import { createEntry, calculateBalance, calculateTotals } from "./src/entries.js";
 
-const ENTRY_TYPES = ["gasto", "receita"];
+const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
+const commands = {
+    gasto: {
+        usage: "gasto <valor> <categoria>",
+        description: "registra um gasto",
+        run: ([amountText, category]) => recordEntry("gasto", amountText, category),
+    },
+    receita: {
+        usage: "receita <valor> <categoria>",
+        description: "registra uma receita",
+        run: ([amountText, category]) => recordEntry("receita", amountText, category),
+    },
+    extrato: {
+        usage: "extrato",
+        description: "lista os lançamentos e os totais",
+        run: printStatement,
+    },
+    saldo: {
+        usage: "saldo",
+        description: "mostra o saldo atual",
+        run: () => printBalance(loadEntries()),
+    },
+    ajuda: {
+        usage: "ajuda",
+        description: "mostra esta ajuda",
+        run: printHelp,
+    },
+}
 
-const command = process.argv[2];
+const [commandName = "ajuda", ...args] = process.argv.slice(2);
 
-if (ENTRY_TYPES.includes(command)) {
-    recordEntry(command, process.argv[3], process.argv[4]);
-} else if (command === "extrato") {
-    printStatement();
+if (Object.hasOwn(commands, commandName)) {
+    process.exitCode = commands[commandName].run(args) ?? ExitCode.OK;
 } else {
-    console.error(`Comando inválido: ${command}. Use "gasto", "receita" ou "extrato".`);
+    console.error(`Comando desconhecido: "${commandName}".`);
+    console.error('Use "node app.js ajuda" para ver os comandos.');
+    process.exitCode = ExitCode.USAGE;
 }
 
 function recordEntry(type, amountText, category) {
@@ -23,25 +48,22 @@ function recordEntry(type, amountText, category) {
 
     if (!Number.isFinite(amountCents) || amountCents <= 0) {
         console.error(`Valor inválido: "${amountText}". Exemplo: 45,90.`);
-        return;
+        return ExitCode.FAILURE;
     }
 
-    if (category === undefined) {
+    const categoryName = category?.trim();
+    if (!categoryName) {
         console.error("Informe a categoria. Exemplo: node app.js gasto 45,90 mercado");
-        return;
+        return ExitCode.FAILURE;
     }
 
     const entries = loadEntries();
-    const entry = createEntry(type, amountCents, category);
+    const entry = createEntry(type, amountCents, categoryName);
     entries.push(entry);
     saveEntries(entries);
 
-    const balanceCents = calculateBalance(entries);
-    console.log(`Lançamento registrado: ${type} de ${formatCents(amountCents)} em ${category}`);
-    console.log(`Saldo: ${formatCents(balanceCents)}`);
-    if (balanceCents < 0) {
-        console.warn("Atenção: seu saldo está negativo.");
-    }
+    console.log(`Lançamento registrado: ${type} de ${formatCents(amountCents)} em ${categoryName}`);
+    printBalance(entries);
 }
 
 function printStatement() {
@@ -59,7 +81,23 @@ function printStatement() {
     const totals = calculateTotals(entries);
     console.log(`Receitas: ${formatCents(totals.incomeCents)}`);
     console.log(`Gastos:   ${formatCents(totals.expenseCents)}`);
-    console.log(`Saldo: ${formatCents(calculateBalance(entries))}`);
+    printBalance(entries);
+}
+
+function printBalance(entries) {
+    const balanceCents = calculateBalance(entries);
+    console.log(`Saldo: ${formatCents(balanceCents)}`);
+    if (balanceCents < 0) {
+        console.warn("Atenção: seu saldo está negativo");
+    }
+}
+
+function printHelp() {
+    console.log("Grana: controle financeiro no terminal\n");
+    console.log("Uso: node app.js <comando> [argumentos]\n");
+    for (const command of Object.values(commands)) {
+        console.log(`  ${command.usage.padEnd(30)}${command.description}`);
+    }
 }
 
 // Formats an ISO timestamp as "15/12/2026", in the local time zone.
