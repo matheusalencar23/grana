@@ -2,7 +2,10 @@
 // Usage: run "node app.js ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.js";
 import { loadEntries, saveEntries } from "./src/storage.js";
-import { createEntry, calculateBalance, calculateTotals } from "./src/entries.js";
+import { createEntry, calculateBalance, calculateTotals, compareByDate } from "./src/entries.js";
+import { parseMonth, formatDate } from "./src/dates.js";
+import { byCategory, byMonth } from "./src/filters.js";
+import { readOption, hasUnknownOption } from "./src/options.js";
 
 const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
 const commands = {
@@ -19,9 +22,10 @@ const commands = {
     maxArgs: 2,
   },
   extrato: {
-    usage: "extrato",
+    usage: "extrato [--mes=<mm/aaaa>] [--categoria=<nome>]",
     description: "lista os lançamentos e os totais",
     run: printStatement,
+    maxArgs: 2,
   },
   saldo: {
     usage: "saldo",
@@ -87,8 +91,31 @@ function recordEntry(type, amountText, category) {
   printBalance(entries);
 }
 
-function printStatement() {
-  const entries = loadEntries();
+function printStatement(args) {
+  if (hasUnknownOption(args, ["mes", "categoria"])) {
+    console.error(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
+    return ExitCode.USAGE;
+  }
+
+  const filters = [];
+  const category = readOption(args, "categoria");
+  if (category !== undefined) {
+    filters.push(byCategory(category));
+  }
+
+  const monthText = readOption(args, "mes");
+  if (monthText !== undefined) {
+    const month = parseMonth(monthText);
+    if (month === null) {
+      console.error(`Mês inválido: "${monthText}". Exemplo: --mes=11/2026`);
+      return ExitCode.FAILURE;
+    }
+    filters.push(byMonth(month));
+  }
+
+  const entries = loadEntries()
+    .filter((entry) => filters.every((matches) => matches(entry)))
+    .toSorted(compareByDate);
   if (entries.length === 0) {
     console.log("Nenhum lançamento ainda.");
     return;
@@ -102,7 +129,9 @@ function printStatement() {
   const totals = calculateTotals(entries);
   console.log(`Receitas: ${formatCents(totals.incomeCents)}`);
   console.log(`Gastos:   ${formatCents(totals.expenseCents)}`);
-  printBalance(entries);
+  if (filters.length === 0) {
+    printBalance(entries);
+  }
 }
 
 function printBalance(entries) {
@@ -121,46 +150,36 @@ function removeEntry(idText) {
   }
 
   const entries = loadEntries();
-  const matchIndexes = [];
-  for (const [index, entry] of entries.entries()) {
-    if (entry.id.startsWith(idPrefix)) {
-      matchIndexes.push(index);
-    }
-  }
+  const matches = entries.filter((entry) => entry.id.startsWith(idPrefix));
 
-  if (matchIndexes.length === 0) {
+  if (matches.length === 0) {
     console.error(`Nenhum lançamento com o id "${idPrefix}".`);
     return ExitCode.FAILURE;
   }
 
-  if (matchIndexes.length > 1) {
-    console.error(`O id "${idPrefix}" serve para ${matchIndexes.length} lançamentos. Digite mais caracteres.`);
+  if (matches.length > 1) {
+    console.error(`O id "${idPrefix}" serve para ${matches.length} lançamentos. Digite mais caracteres.`);
     return ExitCode.FAILURE;
   }
 
-  const [removed] = entries.splice(matchIndexes[0], 1);
-  saveEntries(entries);
+  const [removed] = matches;
+  const remaining = entries.filter((entry) => entry !== removed);
+  saveEntries(remaining);
   console.log(`Removido: ${removed.type} de ${formatCents(removed.amountCents)} em ${removed.category} (${formatDate(removed.createdAt)})`);
-  printBalance(entries);
+  printBalance(remaining);
 }
 
 function printHelp() {
+  const usageLengths = Object.values(commands).map((command) => command.usage.length);
+  const width = Math.max(...usageLengths) + 2;
   console.log("Grana: controle financeiro no terminal\n");
   console.log("Uso: node app.js <comando> [argumentos]\n");
   for (const command of Object.values(commands)) {
-    console.log(`  ${command.usage.padEnd(30)}${command.description}`);
+    console.log(`  ${command.usage.padEnd(width)}${command.description}`);
   }
 
   console.log("\nAtalhos:");
   for (const [auxCommand, target] of Object.entries(auxCommands)) {
-    console.log(`  ${auxCommand.padEnd(30)}o mesmo que "${target}"`);
+    console.log(`  ${auxCommand.padEnd(width)}o mesmo que "${target}"`);
   }
-}
-
-// Formats an ISO timestamp as "15/12/2026", in the local time zone.
-function formatDate(isoText) {
-  const date = new Date(isoText);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${day}/${month}/${date.getFullYear()}`;
 }

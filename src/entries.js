@@ -31,3 +31,8 @@ export function calculateTotals(entries) {
         expenseCents
     };
 }
+
+// Comparator: oldest first
+export function compareByDate(a, b) {
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+}

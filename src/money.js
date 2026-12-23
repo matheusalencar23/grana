@@ -7,11 +7,8 @@ export function toCents(text) {
     return Math.round(amount * 100);
 }
 
-// Formats 4590 as "R$ 45,90" and -4590 as "R$ -45,90".
+const currencyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+// Formats 350000 as "R$ 3.500,00" and -4590 as "-R$ 45,90".
 export function formatCents(cents) {
-    const sign = cents < 0 ? "-" : "";
-    const absolute = Math.abs(cents);
-    const whole = Math.trunc(absolute / 100);
-    const fraction = String(absolute % 100).padStart(2, "0");
-    return `R$ ${sign}${whole},${fraction}`;
+  return currencyFormatter.format(cents / 100);
 }
