@@ -2,9 +2,9 @@
 // Usage: run "node app.js ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.js";
 import { loadEntries, saveEntries } from "./src/storage.js";
-import { createEntry, calculateBalance, calculateTotals, compareByDate } from "./src/entries.js";
+import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.js";
 import { parseMonth, formatDate } from "./src/dates.js";
-import { byCategory, byMonth } from "./src/filters.js";
+import { byCategory, byMonth, byEntryType } from "./src/filters.js";
 import { readOption, hasUnknownOption } from "./src/options.js";
 
 const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
@@ -22,10 +22,10 @@ const commands = {
     maxArgs: 2,
   },
   extrato: {
-    usage: "extrato [--mes=<mm/aaaa>] [--categoria=<nome>]",
+    usage: "extrato [--mes=<mm/aaaa>] [--categoria=<nome>] [--tipo=<gasto|receita>] [--ordem=<data|valor>]",
     description: "lista os lançamentos e os totais",
     run: printStatement,
-    maxArgs: 2,
+    maxArgs: 4,
   },
   saldo: {
     usage: "saldo",
@@ -48,6 +48,11 @@ const commands = {
 const auxCommands = {
   "-h": "ajuda",
   "--help": "ajuda",
+};
+
+const sortOrders = {
+  data: compareByDate,
+  valor: compareByValue,
 };
 
 const [typedName = "ajuda", ...args] = process.argv.slice(2);
@@ -92,7 +97,7 @@ function recordEntry(type, amountText, category) {
 }
 
 function printStatement(args) {
-  if (hasUnknownOption(args, ["mes", "categoria"])) {
+  if (hasUnknownOption(args, ["mes", "categoria", "tipo", "ordem"])) {
     console.error(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
     return ExitCode.USAGE;
   }
@@ -113,11 +118,28 @@ function printStatement(args) {
     filters.push(byMonth(month));
   }
 
+  const entryTypeText = readOption(args, "tipo");
+  const entryType = entryTypeText?.trim().toLowerCase();
+  if (entryType !== undefined) {
+    if (entryType !== "gasto" && entryType !== "receita") {
+      console.error(`Tipo inválido: "${entryTypeText}". Use gasto ou receita.`);
+      return ExitCode.FAILURE;
+    }
+    filters.push(byEntryType(entryType));
+  }
+
+  const orderText = readOption(args, "ordem") ?? "data";
+  const order = orderText.trim().toLowerCase();
+  if (!Object.hasOwn(sortOrders, order)) {
+    console.error(`Ordem inválida: "${orderText}". Use ${Object.keys(sortOrders).join(" ou ")}.`);
+    return ExitCode.FAILURE;
+  }
+  
   const entries = loadEntries()
     .filter((entry) => filters.every((matches) => matches(entry)))
-    .toSorted(compareByDate);
+    .toSorted(sortOrders[order]);
   if (entries.length === 0) {
-    console.log("Nenhum lançamento ainda.");
+    console.log("Nenhum lançamento encontrado.");
     return;
   }
 
@@ -170,16 +192,14 @@ function removeEntry(idText) {
 }
 
 function printHelp() {
-  const usageLengths = Object.values(commands).map((command) => command.usage.length);
-  const width = Math.max(...usageLengths) + 2;
   console.log("Grana: controle financeiro no terminal\n");
   console.log("Uso: node app.js <comando> [argumentos]\n");
   for (const command of Object.values(commands)) {
-    console.log(`  ${command.usage.padEnd(width)}${command.description}`);
+    console.log(`  ${command.usage}\n      ${command.description}`);
   }
 
   console.log("\nAtalhos:");
   for (const [auxCommand, target] of Object.entries(auxCommands)) {
-    console.log(`  ${auxCommand.padEnd(width)}o mesmo que "${target}"`);
+    console.log(`  ${auxCommand.padEnd(10)}o mesmo que "${target}"`);
   }
 }

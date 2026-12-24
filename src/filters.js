@@ -11,3 +11,8 @@ export function byMonth({ month, year }) {
     return date.getMonth() + 1 === month && date.getFullYear() === year;
   }
 }
+
+export function byEntryType(entryType) {
+  const wanted = entryType.trim().toLowerCase();
+  return (entry) => entry.type.toLowerCase() === wanted;
+}

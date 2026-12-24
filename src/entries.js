@@ -36,3 +36,7 @@ export function calculateTotals(entries) {
 export function compareByDate(a, b) {
   return Date.parse(a.createdAt) - Date.parse(b.createdAt);
 }
+
+export function compareByValue(a, b) {
+  return b.amountCents - a.amountCents;
+}
