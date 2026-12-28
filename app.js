@@ -6,7 +6,7 @@ import { createEntry, calculateBalance, calculateTotals, compareByDate, compareB
 import { parseMonth, formatDate } from "./src/dates.js";
 import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.js";
 import { readOption, hasUnknownOption } from "./src/options.js";
-import { buildExpenseReport, formatShare, listCategories } from "./src/reports.js";
+import { buildReport, formatShare, listCategories } from "./src/reports.js";
 
 const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
 const commands = {
@@ -29,10 +29,10 @@ const commands = {
     maxArgs: 4,
   },
   relatorio: {
-    usage: "relatorio [--mes=<mm/aaaa>]",
-    description: "mostra os gastos por cagegoria",
+    usage: "relatorio [--mes=<mm/aaaa>] [--tipo=<gasto|receita>]",
+    description: "mostra os gastos ou as receitas por categoria",
     run: printReport,
-    maxArgs: 1
+    maxArgs: 2
   },
   categorias: {
     usage: "categorias",
@@ -177,7 +177,7 @@ function printStatement(args) {
 }
 
 function printReport(args) {
-  if (hasUnknownOption(args, ["mes"])) {
+  if (hasUnknownOption(args, ["mes", "tipo"])) {
     console.error(`Opção inválida. Uso: node app.js ${commands.relatorio.usage}`);
     return ExitCode.USAGE;
   }
@@ -185,19 +185,23 @@ function printReport(args) {
   const filters = buildFilters(args);
   if (filters === null) return ExitCode.FAILURE;
 
+  const typeText = readOption(args, "tipo") ?? "gasto";
+  const type = typeText.trim().toLowerCase();
+
   const entries = loadEntries().filter(matchesAll(filters));
-  const { rows, totalCents } = buildExpenseReport(entries);
+  const { rows, totalCents, totalCounts } = buildReport(entries, type);
   if (rows.length === 0) {
-    console.log("Nenhum gasto encontrado");
+    console.log("Nenhum lançamento encontrado.");
     return;
   }
 
   const width = Math.max("Total".length, ...rows.map((row) => row.category.length));
-  console.log("Gastos por categoria\n");
-  for (const { category, cents, share } of rows) {
-    console.log(`${category.padEnd(width)}  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`);
+  const title = type === "gasto" ? "Gastos" : "Receitas";
+  console.log(`${title} por categoria\n`);
+  for (const { category, cents, count, share } of rows) {
+    console.log(`${category.padEnd(width)}  ${String(count).padStart(3)}x  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`);
   }
-  console.log(`${"Total".padEnd(width)}  ${formatCents(totalCents).padStart(12)}`);
+  console.log(`${"Total".padEnd(width)}  ${totalCounts}x  ${formatCents(totalCents).padStart(12)}`);
 
 }
 
