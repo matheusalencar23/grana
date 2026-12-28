@@ -2,14 +2,18 @@
 
 import { ValidationError } from "./errors.js";
 
+// Expected date format.
+const MONTH_PATTERN = /^\d{1,2}\/\d{4}$/;
+
 // Converts "11/2026" into { month: 11, year: 2026 }. Throws ValidationError if the format is invalid.
 export function parseMonth(text) {
-  const [month, year, ...extra] = text.split("/").map(Number);
-  const isValidMonth = Number.isInteger(month) && month >= 1 && month <= 12;
-  const isValidYear = Number.isInteger(year) && year >= 2000;
-   if (!isValidMonth || !isValidYear || extra.length > 0) {
+  const trimmed = text?.trim();
+  const [month, year] = trimmed.split("/").map(Number);
+
+  if (!MONTH_PATTERN.test(trimmed) || month < 1 || month > 12 || year < 2000) {
     throw new ValidationError(`Mês inválido: "${text}". Exemplo: --mes=11/2026`);
   }
+  
   return { month, year };
 }
 

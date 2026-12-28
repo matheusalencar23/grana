@@ -9,7 +9,7 @@ import { readOption, hasUnknownOption } from "./src/options.js";
 import { buildReport, formatShare, listCategories } from "./src/reports.js";
 import { AppError, UsageError, ValidationError } from "./src/errors.js";
 
-const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
+const ExitCode = Object.freeze({ FAILURE: 1, USAGE: 2 });
 const commands = {
   gasto: {
     usage: "gasto <valor> <categoria>",
@@ -69,7 +69,7 @@ const sortOrders = {
 };
 
 try {
-  process.exitCode = runCommand(process.argv.slice(2));
+  runCommand(process.argv.slice(2));
 } catch (error) {
   if (!(error instanceof AppError)) throw error;
   console.error(error.message);
@@ -88,7 +88,7 @@ function runCommand([typedName = "ajuda", ...args]) {
     throw new UsageError(`Argumentos demais para "${commandName}". Uso: node app.js ${command.usage}`);
   } 
   
-  return command.run(args) ?? ExitCode.OK;
+  command.run(args);
 }
 
 function recordEntry(type, amountText, category) {
@@ -202,21 +202,18 @@ function printBalance(entries) {
 function removeEntry(idText) {
   const idPrefix = idText?.trim().toLowerCase();
   if (!idPrefix) {
-    console.error("Informe o id. Veja os ids no extrato: node app.js extrato");
-    return ExitCode.FAILURE;
+    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.js extrato");
   }
 
   const entries = loadEntries();
   const matches = entries.filter((entry) => entry.id.startsWith(idPrefix));
 
   if (matches.length === 0) {
-    console.error(`Nenhum lançamento com o id "${idPrefix}".`);
-    return ExitCode.FAILURE;
+    throw new ValidationError(`Nenhum lançamento com o id "${idPrefix}".`);
   }
 
   if (matches.length > 1) {
-    console.error(`O id "${idPrefix}" serve para ${matches.length} lançamentos. Digite mais caracteres.`);
-    return ExitCode.FAILURE;
+    throw new ValidationError(`O id "${idPrefix}" serve para ${matches.length} lançamentos. Digite mais caracteres.`);
   }
 
   const [removed] = matches;
