@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toCents, formatCents } from "../src/money.js";
+import { ValidationError } from "../src/errors.js";
 
 test("toCents converts reais into integer cents", () => {
   assert.equal(toCents("45,90"), 4590);
@@ -19,6 +20,11 @@ const invalidAmounts = ["", "abc", "1.500", "45,999", "1e3", "0x10", "-45,90", u
 
 for (const text of invalidAmounts) {
   test(`toCents rejects ${JSON.stringify(text)}`, () => {
-    assert.equal(toCents(text), NaN);
+    assert.throws(() => toCents(text), ValidationError);
   });
 }
+
+test("toCents tells a missing amount from an invalid one", () => {
+  assert.throws(() => toCents(undefined), { message: "Informe o valor. Exemplo: 45,90" });
+  assert.throws(() => toCents("abc"), { message: 'Valor inválido: "abc". Exemplo: 45,90' });
+});

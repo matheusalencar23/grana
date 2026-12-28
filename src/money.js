@@ -1,13 +1,21 @@
 // Money helpers. Money is always stored in integer cents.
 
+import { ValidationError } from "./errors.js";
+
 // Digits, optionally followed by a comma or dot and one or two decimals.
 const AMOUNT_PATTERN = /^\d+([.,]\d{1,2})?$/;
 
-// Converts "45,90" into 4590. Returns NaN if the format is invalid.
+// Converts "45,90" into 4590. Throws ValidationError if the format is invalid.
 export function toCents(text) {
-  if (typeof text !== "string") return NaN;
-  const trimmed = text.trim();
-  if (!AMOUNT_PATTERN.test(trimmed)) return NaN;
+  const trimmed = text?.trim();
+  if (!trimmed) {
+    throw new ValidationError("Informe o valor. Exemplo: 45,90");
+  }
+
+  if (!AMOUNT_PATTERN.test(trimmed)) {
+    throw new ValidationError(`Valor inválido: "${text}". Exemplo: 45,90`);
+  };
+
   const amount = Number(trimmed.replace(",", "."));
   return Math.round(amount * 100);
 }

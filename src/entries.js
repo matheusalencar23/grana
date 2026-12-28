@@ -1,13 +1,23 @@
 import { randomUUID } from "node:crypto";
+import { ValidationError } from "./errors.js";
 
 export function createEntry(type, amountCents, category) {
-    return {
-        id: randomUUID(),
-        type,
-        amountCents,
-        category,
-        createdAt: new Date().toISOString() 
-    };
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+    throw new ValidationError("O valor deve ser maior que zero e menor que 90 trilhões.");
+  }
+
+  const categoryName = category?.trim();
+  if (!categoryName) {
+    throw new ValidationError("Informe a categoria. Exemplo: node app.js gasto 45,90 mercado");
+  }
+
+  return {
+    id: randomUUID(),
+    type,
+    amountCents,
+    category: categoryName,
+    createdAt: new Date().toISOString() 
+  };
 }
 
 export function calculateBalance(entries) {
@@ -16,20 +26,20 @@ export function calculateBalance(entries) {
 }
 
 export function calculateTotals(entries) {
-    let incomeCents = 0;
-    let expenseCents = 0;
-    for (const entry of entries) {
-        if (entry.type === "gasto") {
-            expenseCents += entry.amountCents;
-        } else {
-            incomeCents += entry.amountCents;
-        } 
-    }
+  let incomeCents = 0;
+  let expenseCents = 0;
+  for (const entry of entries) {
+    if (entry.type === "gasto") {
+      expenseCents += entry.amountCents;
+    } else {
+      incomeCents += entry.amountCents;
+    } 
+  }
 
-    return {
-        incomeCents,
-        expenseCents
-    };
+  return {
+    incomeCents,
+    expenseCents
+  };
 }
 
 // Comparator: oldest first

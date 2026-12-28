@@ -1,11 +1,16 @@
 // Date helpers
 
-// Converts "11/2026" into { month: 11, year: 2026 }. Returns null is invalid.
+import { ValidationError } from "./errors.js";
+
+// Converts "11/2026" into { month: 11, year: 2026 }. Throws ValidationError if the format is invalid.
 export function parseMonth(text) {
   const [month, year, ...extra] = text.split("/").map(Number);
   const isValidMonth = Number.isInteger(month) && month >= 1 && month <= 12;
   const isValidYear = Number.isInteger(year) && year >= 2000;
-  return isValidMonth && isValidYear && extra.length === 0 ? { month, year } : null;
+   if (!isValidMonth || !isValidYear || extra.length > 0) {
+    throw new ValidationError(`Mês inválido: "${text}". Exemplo: --mes=11/2026`);
+  }
+  return { month, year };
 }
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });

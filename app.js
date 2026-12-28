@@ -7,6 +7,7 @@ import { parseMonth, formatDate } from "./src/dates.js";
 import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.js";
 import { readOption, hasUnknownOption } from "./src/options.js";
 import { buildReport, formatShare, listCategories } from "./src/reports.js";
+import { AppError, UsageError, ValidationError } from "./src/errors.js";
 
 const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
 const commands = {
@@ -67,48 +68,39 @@ const sortOrders = {
   valor: compareByValue,
 };
 
-const [typedName = "ajuda", ...args] = process.argv.slice(2);
-const commandName = Object.hasOwn(auxCommands, typedName) ? auxCommands[typedName] : typedName;
+try {
+  process.exitCode = runCommand(process.argv.slice(2));
+} catch (error) {
+  if (!(error instanceof AppError)) throw error;
+  console.error(error.message);
+  process.exitCode = error instanceof UsageError ? ExitCode.USAGE : ExitCode.FAILURE;
+}
 
-if (Object.hasOwn(commands, commandName)) {
+function runCommand([typedName = "ajuda", ...args]) {
+  const commandName = Object.hasOwn(auxCommands, typedName) ? auxCommands[typedName] : typedName;
+  if (!Object.hasOwn(commands, commandName)) {
+    throw new UsageError(`Comando desconhecido: "${commandName}".\nUse "node app.js ajuda" para ver os comandos.`);
+  }
+
   const command = commands[commandName];
   const maxArgs = command.maxArgs ?? 0;
   if (args.length > maxArgs) {
-    console.error(`Argumentos demais para "${commandName}". Uso: node app.js ${command.usage}`);
-    process.exitCode = ExitCode.USAGE;
-  } else {
-    process.exitCode = command.run(args) ?? ExitCode.OK;
-  }
-} else {
-  console.error(`Comando desconhecido: "${commandName}".`);
-  console.error('Use "node app.js ajuda" para ver os comandos.');
-  process.exitCode = ExitCode.USAGE;
+    throw new UsageError(`Argumentos demais para "${commandName}". Uso: node app.js ${command.usage}`);
+  } 
+  
+  return command.run(args) ?? ExitCode.OK;
 }
 
 function recordEntry(type, amountText, category) {
-  const amountCents = toCents(amountText);
-
-  if (!Number.isFinite(amountCents) || amountCents <= 0) {
-    console.error(`Valor inválido: "${amountText}". Exemplo: 45,90`);
-    return ExitCode.FAILURE;
-  }
-
-  const categoryName = category?.trim();
-  if (!categoryName) {
-    console.error("Informe a categoria. Exemplo: node app.js gasto 45,90 mercado");
-    return ExitCode.FAILURE;
-  }
-
-  const entries = loadEntries();
-  const entry = createEntry(type, amountCents, categoryName);
-  entries.push(entry);
+  const entry = createEntry(type, toCents(amountText), category);
+  const entries = [...loadEntries(), entry];
   saveEntries(entries);
 
-  console.log(`Lançamento registrado: ${type} de ${formatCents(amountCents)} em ${categoryName}`);
+  console.log(`Lançamento registrado: ${type} de ${formatCents(amountCents)} em ${entry.category}`);
   printBalance(entries);
 }
 
-// Returns the list of filters, or null if an option is invalid.
+// Returns the list of filters, or Throws ValidationError if an option is invalid..
 function buildFilters(args) {
   const filters = [];
   const category = readOption(args, "categoria");
@@ -118,20 +110,14 @@ function buildFilters(args) {
 
   const monthText = readOption(args, "mes");
   if (monthText !== undefined) {
-    const month = parseMonth(monthText);
-    if (month === null) {
-      console.error(`Mês inválido: "${monthText}". Exemplo: --mes=11/2026`);
-      return null;
-    }
-    filters.push(byMonth(month));
+    filters.push(byMonth(parseMonth(monthText)));
   }
 
   const entryTypeText = readOption(args, "tipo");
   const entryType = entryTypeText?.trim().toLowerCase();
   if (entryType !== undefined) {
     if (entryType !== "gasto" && entryType !== "receita") {
-      console.error(`Tipo inválido: "${entryTypeText}". Use gasto ou receita.`);
-      return null;
+      throw new ValidationError(`Tipo inválido: "${entryTypeText}". Use gasto ou receita.`);
     }
     filters.push(byEntryType(entryType));
   }
@@ -141,18 +127,15 @@ function buildFilters(args) {
 
 function printStatement(args) {
   if (hasUnknownOption(args, ["mes", "categoria", "tipo", "ordem"])) {
-    console.error(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
-    return ExitCode.USAGE;
+    throw new UsageError(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
   }
 
   const filters = buildFilters(args);
-  if (filters === null) return ExitCode.FAILURE;
 
   const orderText = readOption(args, "ordem") ?? "data";
   const order = orderText.trim().toLowerCase();
   if (!Object.hasOwn(sortOrders, order)) {
-    console.error(`Ordem inválida: "${orderText}". Use ${Object.keys(sortOrders).join(" ou ")}.`);
-    return ExitCode.FAILURE;
+    throw new ValidationError(`Ordem inválida: "${orderText}". Use ${Object.keys(sortOrders).join(" ou ")}.`);
   }
   
   const entries = loadEntries()
@@ -178,13 +161,10 @@ function printStatement(args) {
 
 function printReport(args) {
   if (hasUnknownOption(args, ["mes", "tipo"])) {
-    console.error(`Opção inválida. Uso: node app.js ${commands.relatorio.usage}`);
-    return ExitCode.USAGE;
+    throw new UsageError(`Opção inválida. Uso: node app.js ${commands.relatorio.usage}`);
   }
 
   const filters = buildFilters(args);
-  if (filters === null) return ExitCode.FAILURE;
-
   const typeText = readOption(args, "tipo") ?? "gasto";
   const type = typeText.trim().toLowerCase();
 
