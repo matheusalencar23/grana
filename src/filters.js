@@ -16,3 +16,8 @@ export function byEntryType(entryType) {
   const wanted = entryType.trim().toLowerCase();
   return (entry) => entry.type.toLowerCase() === wanted;
 }
+
+// Combines several predicates into one. An empty list accepts everything
+export function matchesAll(filters) {
+  return (entry) => filters.every((matches) => matches(entry));
+}

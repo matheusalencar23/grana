@@ -4,8 +4,9 @@ import { toCents, formatCents } from "./src/money.js";
 import { loadEntries, saveEntries } from "./src/storage.js";
 import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.js";
 import { parseMonth, formatDate } from "./src/dates.js";
-import { byCategory, byMonth, byEntryType } from "./src/filters.js";
+import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.js";
 import { readOption, hasUnknownOption } from "./src/options.js";
+import { buildExpenseReport, formatShare, listCategories } from "./src/reports.js";
 
 const ExitCode = Object.freeze({ OK: 0, FAILURE: 1, USAGE: 2 });
 const commands = {
@@ -26,6 +27,17 @@ const commands = {
     description: "lista os lançamentos e os totais",
     run: printStatement,
     maxArgs: 4,
+  },
+  relatorio: {
+    usage: "relatorio [--mes=<mm/aaaa>]",
+    description: "mostra os gastos por cagegoria",
+    run: printReport,
+    maxArgs: 1
+  },
+  categorias: {
+    usage: "categorias",
+    description: "lista as categorias já usadas",
+    run: printCategories,
   },
   saldo: {
     usage: "saldo",
@@ -96,12 +108,8 @@ function recordEntry(type, amountText, category) {
   printBalance(entries);
 }
 
-function printStatement(args) {
-  if (hasUnknownOption(args, ["mes", "categoria", "tipo", "ordem"])) {
-    console.error(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
-    return ExitCode.USAGE;
-  }
-
+// Returns the list of filters, or null if an option is invalid.
+function buildFilters(args) {
   const filters = [];
   const category = readOption(args, "categoria");
   if (category !== undefined) {
@@ -113,7 +121,7 @@ function printStatement(args) {
     const month = parseMonth(monthText);
     if (month === null) {
       console.error(`Mês inválido: "${monthText}". Exemplo: --mes=11/2026`);
-      return ExitCode.FAILURE;
+      return null;
     }
     filters.push(byMonth(month));
   }
@@ -123,10 +131,22 @@ function printStatement(args) {
   if (entryType !== undefined) {
     if (entryType !== "gasto" && entryType !== "receita") {
       console.error(`Tipo inválido: "${entryTypeText}". Use gasto ou receita.`);
-      return ExitCode.FAILURE;
+      return null;
     }
     filters.push(byEntryType(entryType));
   }
+
+  return filters;
+}
+
+function printStatement(args) {
+  if (hasUnknownOption(args, ["mes", "categoria", "tipo", "ordem"])) {
+    console.error(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
+    return ExitCode.USAGE;
+  }
+
+  const filters = buildFilters(args);
+  if (filters === null) return ExitCode.FAILURE;
 
   const orderText = readOption(args, "ordem") ?? "data";
   const order = orderText.trim().toLowerCase();
@@ -136,7 +156,7 @@ function printStatement(args) {
   }
   
   const entries = loadEntries()
-    .filter((entry) => filters.every((matches) => matches(entry)))
+    .filter(matchesAll(filters))
     .toSorted(sortOrders[order]);
   if (entries.length === 0) {
     console.log("Nenhum lançamento encontrado.");
@@ -153,6 +173,37 @@ function printStatement(args) {
   console.log(`Gastos:   ${formatCents(totals.expenseCents)}`);
   if (filters.length === 0) {
     printBalance(entries);
+  }
+}
+
+function printReport(args) {
+  if (hasUnknownOption(args, ["mes"])) {
+    console.error(`Opção inválida. Uso: node app.js ${commands.relatorio.usage}`);
+    return ExitCode.USAGE;
+  }
+
+  const filters = buildFilters(args);
+  if (filters === null) return ExitCode.FAILURE;
+
+  const entries = loadEntries().filter(matchesAll(filters));
+  const { rows, totalCents } = buildExpenseReport(entries);
+  if (rows.length === 0) {
+    console.log("Nenhum gasto encontrado");
+    return;
+  }
+
+  const width = Math.max("Total".length, ...rows.map((row) => row.category.length));
+  console.log("Gastos por categoria\n");
+  for (const { category, cents, share } of rows) {
+    console.log(`${category.padEnd(width)}  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`);
+  }
+  console.log(`${"Total".padEnd(width)}  ${formatCents(totalCents).padStart(12)}`);
+
+}
+
+function printCategories() {
+  for (const category of listCategories(loadEntries())) {
+    console.log(category);
   }
 }
 
