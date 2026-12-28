@@ -3,5 +3,8 @@
     "version": "0.4.0",
     "description": "Personal finance trecker for the terminal",
     "type": "module",
-    "private": true
+    "private": true,
+    "scripts": {
+      "test": "node --test"
+    }
 }

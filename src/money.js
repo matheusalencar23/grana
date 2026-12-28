@@ -1,10 +1,15 @@
 // Money helpers. Money is always stored in integer cents.
 
-// Converts "45,90" into 4590. Money is always stored in integer cents.
+// Digits, optionally followed by a comma or dot and one or two decimals.
+const AMOUNT_PATTERN = /^\d+([.,]\d{1,2})?$/;
+
+// Converts "45,90" into 4590. Returns NaN if the format is invalid.
 export function toCents(text) {
-    if (typeof text !== "string") return NaN;
-    const amount = Number(text.replace(",", "."));
-    return Math.round(amount * 100);
+  if (typeof text !== "string") return NaN;
+  const trimmed = text.trim();
+  if (!AMOUNT_PATTERN.test(trimmed)) return NaN;
+  const amount = Number(trimmed.replace(",", "."));
+  return Math.round(amount * 100);
 }
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
