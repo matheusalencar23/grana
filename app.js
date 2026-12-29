@@ -73,6 +73,7 @@ try {
 } catch (error) {
   if (!(error instanceof AppError)) throw error;
   console.error(error.message);
+  if (process.env.GRANA_DEBUG) console.error(error);
   process.exitCode = error instanceof UsageError ? ExitCode.USAGE : ExitCode.FAILURE;
 }
 
