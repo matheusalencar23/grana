@@ -5,7 +5,10 @@
     "type": "module",
     "private": true,
     "scripts": {
-      "test": "node --test",
-      "test:coverage": "node --test --experimental-test-coverage"
+        "test": "node --test",
+        "test:coverage": "node --test --experimental-test-coverage"
+    },
+    "devDependencies": {
+        "prettier": "3.10.3"
     }
 }
