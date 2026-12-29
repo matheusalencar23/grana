@@ -18,11 +18,19 @@ export function loadEntries() {
 }
 
 function parseEntries(text) {
+  const message = `O arquivo de dados está corrompido: ${DATA_FILE}`;
+  let entries;
   try {
-    return JSON.parse(text);
+    entries = JSON.parse(text);
   } catch (error) {
-    throw new StorageError(`O arquivo de dados está corrompido: ${DATA_FILE}`, { cause: error });
+    throw new StorageError(message, { cause: error });
   }
+
+  if (!Array.isArray(entries)) {
+    throw new StorageError(message);
+  }
+
+  return entries;
 }
 
 // Writes to a temporary file and renames it, so a crash never leaves half a file.
