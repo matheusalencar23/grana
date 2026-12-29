@@ -22,7 +22,7 @@ export function totalsByCategory(entries) {
   const totals = new Map();
   for (const entry of entries) {
     const category = entry.category.toLowerCase();
-    totals.set(category, { 
+    totals.set(category, {
       cents: (totals.get(category)?.cents ?? 0) + entry.amountCents,
       count: (totals.get(category)?.count ?? 0) + 1,
     });

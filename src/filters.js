@@ -9,7 +9,7 @@ export function byMonth({ month, year }) {
   return (entry) => {
     const date = new Date(entry.createdAt);
     return date.getMonth() + 1 === month && date.getFullYear() === year;
-  }
+  };
 }
 
 export function byEntryType(entryType) {

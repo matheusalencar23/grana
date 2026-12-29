@@ -16,13 +16,13 @@ export function createEntry(type, amountCents, category) {
     type,
     amountCents,
     category: categoryName,
-    createdAt: new Date().toISOString() 
+    createdAt: new Date().toISOString(),
   };
 }
 
 export function calculateBalance(entries) {
-    const totals = calculateTotals(entries);
-    return totals.incomeCents - totals.expenseCents;
+  const totals = calculateTotals(entries);
+  return totals.incomeCents - totals.expenseCents;
 }
 
 export function calculateTotals(entries) {
@@ -33,12 +33,12 @@ export function calculateTotals(entries) {
       expenseCents += entry.amountCents;
     } else {
       incomeCents += entry.amountCents;
-    } 
+    }
   }
 
   return {
     incomeCents,
-    expenseCents
+    expenseCents,
   };
 }
 

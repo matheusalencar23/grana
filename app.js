@@ -33,7 +33,7 @@ const commands = {
     usage: "relatorio [--mes=<mm/aaaa>] [--tipo=<gasto|receita>]",
     description: "mostra os gastos ou as receitas por categoria",
     run: printReport,
-    maxArgs: 2
+    maxArgs: 2,
   },
   categorias: {
     usage: "categorias",
@@ -87,8 +87,8 @@ function runCommand([typedName = "ajuda", ...args]) {
   const maxArgs = command.maxArgs ?? 0;
   if (args.length > maxArgs) {
     throw new UsageError(`Argumentos demais para "${commandName}". Uso: node app.js ${command.usage}`);
-  } 
-  
+  }
+
   command.run(args);
 }
 
@@ -138,10 +138,8 @@ function printStatement(args) {
   if (!Object.hasOwn(sortOrders, order)) {
     throw new ValidationError(`Ordem inválida: "${orderText}". Use ${Object.keys(sortOrders).join(" ou ")}.`);
   }
-  
-  const entries = loadEntries()
-    .filter(matchesAll(filters))
-    .toSorted(sortOrders[order]);
+
+  const entries = loadEntries().filter(matchesAll(filters)).toSorted(sortOrders[order]);
   if (entries.length === 0) {
     console.log("Nenhum lançamento encontrado.");
     return;
@@ -149,7 +147,9 @@ function printStatement(args) {
 
   for (const entry of entries) {
     const sign = entry.type === "gasto" ? "-" : "+";
-    console.log(`${entry.id.slice(0, 8)}  ${formatDate(entry.createdAt)}  ${sign} ${formatCents(entry.amountCents).padStart(12)}  ${entry.category}`);
+    console.log(
+      `${entry.id.slice(0, 8)}  ${formatDate(entry.createdAt)}  ${sign} ${formatCents(entry.amountCents).padStart(12)}  ${entry.category}`,
+    );
   }
 
   const totals = calculateTotals(entries);
@@ -180,10 +180,11 @@ function printReport(args) {
   const title = type === "gasto" ? "Gastos" : "Receitas";
   console.log(`${title} por categoria\n`);
   for (const { category, cents, count, share } of rows) {
-    console.log(`${category.padEnd(width)}  ${String(count).padStart(3)}x  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`);
+    console.log(
+      `${category.padEnd(width)}  ${String(count).padStart(3)}x  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`,
+    );
   }
   console.log(`${"Total".padEnd(width)}  ${totalCounts}x  ${formatCents(totalCents).padStart(12)}`);
-
 }
 
 function printCategories() {
@@ -220,7 +221,9 @@ function removeEntry(idText) {
   const [removed] = matches;
   const remaining = entries.filter((entry) => entry !== removed);
   saveEntries(remaining);
-  console.log(`Removido: ${removed.type} de ${formatCents(removed.amountCents)} em ${removed.category} (${formatDate(removed.createdAt)})`);
+  console.log(
+    `Removido: ${removed.type} de ${formatCents(removed.amountCents)} em ${removed.category} (${formatDate(removed.createdAt)})`,
+  );
   printBalance(remaining);
 }
 

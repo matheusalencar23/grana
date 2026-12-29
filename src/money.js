@@ -14,7 +14,7 @@ export function toCents(text) {
 
   if (!AMOUNT_PATTERN.test(trimmed)) {
     throw new ValidationError(`Valor inválido: "${text}". Exemplo: 45,90`);
-  };
+  }
 
   const amount = Number(trimmed.replace(",", "."));
   return Math.round(amount * 100);

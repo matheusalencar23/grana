@@ -13,7 +13,7 @@ export function parseMonth(text) {
   if (!MONTH_PATTERN.test(trimmed) || month < 1 || month > 12 || year < 2000) {
     throw new ValidationError(`Mês inválido: "${text}". Exemplo: --mes=11/2026`);
   }
-  
+
   return { month, year };
 }
 
