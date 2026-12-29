@@ -1,0 +1,77 @@
+import { test, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const APP_FILE = join(import.meta.dirname, "..", "app.js");
+
+let tempDir;
+let dataFile;
+
+beforeEach(() => {
+  tempDir = mkdtempSync(join(tmpdir(), "grana-"));
+  dataFile = join(tempDir, "data.json");
+});
+
+afterEach(() => {
+  rmSync(tempDir, { recursive: true, force: true });
+});
+
+function runApp(...args) {
+  return spawnSync(process.execPath, [APP_FILE, ...args], {
+    encoding: "utf8",
+    env: { ...process.env, GRANA_FILE: dataFile },
+  });
+}
+
+test("records entries and keeps the balance between runs", () => {
+  runApp("receita", "100", "salário");
+  const result = runApp("gasto", "45,90", "mercado");
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Saldo: R\$\s54,10/);
+});
+
+const validCommands = [
+  ["extrato", "--mes=11/2026", "--categoria=mercado", "--tipo=gasto", "--ordem=valor"],
+  ["relatorio", "--tipo=receita", "--mes=11/2026"],
+  ["categorias"],
+  ["saldo"],
+  ["ajuda"],
+  ["--help"],
+];
+
+for (const args of validCommands) {
+  test(`accepts: ${args.join(" ")}`, () => {
+    const { status, stderr } = runApp(...args);
+    assert.deepEqual({ status, stderr }, { status: 0, stderr: "" });
+  });
+}
+
+const failures = [
+  { args: ["gasto", "1.500", "aluguel"], status: 1, message: /Valor inválido: "1\.500"/ },
+  { args: ["gasto", "10"], status: 1, message: /Informe a categoria/ },
+  { args: ["extrato", "--ordem=x"], status: 1, message: /Ordem inválida/ },
+  { args: ["saldo", "agora"], status: 2, message: /Argumentos demais/ },
+  { args: ["relatorio", "--foo"], status: 2, message: /Opção inválida/ },
+  { args: ["abacaxi"], status: 2, message: /Comando desconhecido/ },
+];
+
+for (const { args, status, message } of failures) {
+  test(`fails with ${status}: ${args.join(" ")}`, () => {
+    const result = runApp(...args);
+    assert.equal(result.status, status);
+    assert.match(result.stderr, message);
+  });
+}
+
+test("reports a corrupted data file without changing it", () => {
+  writeFileSync(dataFile, "[{");
+  const result = runApp("gasto", "10", "mercado");
+  
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /corrompido/);
+  assert.equal(readFileSync(dataFile, "utf8"), "[{");
+});

@@ -97,7 +97,7 @@ function recordEntry(type, amountText, category) {
   const entries = [...loadEntries(), entry];
   saveEntries(entries);
 
-  console.log(`Lançamento registrado: ${type} de ${formatCents(amountCents)} em ${entry.category}`);
+  console.log(`Lançamento registrado: ${type} de ${formatCents(entry.amountCents)} em ${entry.category}`);
   printBalance(entries);
 }
 
