@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, read, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -67,11 +67,62 @@ for (const { args, status, message } of failures) {
   });
 }
 
-test("reports a corrupted data file without changing it", () => {
-  writeFileSync(dataFile, "[{");
-  const result = runApp("gasto", "10", "mercado");
-  
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /corrompido/);
-  assert.equal(readFileSync(dataFile, "utf8"), "[{");
+for (const text of ["[{", "{}"]) {
+  test(`reports a corrupted data file whithout changing it: ${text}`, () => {
+    writeFileSync(dataFile, text);
+    const result = runApp("gasto", "10", "mercado");
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /corrompido/);
+    assert.equal(readFileSync(dataFile, "utf8"), text);
+  });
+}
+
+const salary = {
+  id: "aaaa1111",
+  type: "receita",
+  amountCents: 300000,
+  category: "salário",
+  createdAt: "2026-12-22T01:36:06.094Z",
+};
+
+const bakery = {
+  id: "aaaa2222",
+  type: "gasto",
+  amountCents: 1200,
+  category: "padaria",
+  createdAt: "2026-12-22T01:36:27.247Z",
+};
+
+function writeEntries(entries) {
+  writeFileSync(dataFile, JSON.stringify(entries));
+}
+
+function readEntries() {
+  return JSON.parse(readFileSync(dataFile, "utf8"));
+}
+
+test("removes only the entry with the given id", () => {
+  writeEntries([salary, bakery]);
+  const { status, stderr } = runApp("remover", "aaaa2222");
+
+  assert.deepEqual({ status, stderr }, { status: 0, stderr: "" });
+  assert.deepEqual(readEntries(), [salary]);
 });
+
+const removeFailures = [
+  { name: "a missing id", args: [], message: /Informe o id\./ },
+  { name: "an unknown id", args: ["aaaa3333"], message: /Nenhum lançamento com o id "aaaa3333"/ },
+  { name: "an ambiguous id", args: ["aaaa"], message: /serve para 2 lançamentos/ },
+];
+
+for (const { name, args, message } of removeFailures) {
+  test(`remover refuses ${name} and keeps the file`, () => {
+    writeEntries([salary, bakery]);
+    const result = runApp("remover", ...args);
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, message);
+    assert.deepEqual(readEntries(), [salary, bakery]);
+  });
+}

@@ -203,7 +203,7 @@ function printBalance(entries) {
 function removeEntry(idText) {
   const idPrefix = idText?.trim().toLowerCase();
   if (!idPrefix) {
-    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.js extrato");
+    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.js extrato.");
   }
 
   const entries = loadEntries();
