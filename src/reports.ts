@@ -1,6 +1,23 @@
 // Report calculations. No printing here.
 
+import type { Entry, EntryType } from "./entries.ts";
 import { byEntryType } from "./filters.ts";
+
+interface CategoryTotal {
+  cents: number;
+  count: number;
+}
+
+interface ReportRow extends CategoryTotal {
+  category: string;
+  count: number; // from 0 to 1
+}
+
+export interface Report {
+  rows: ReportRow[];
+  totalCents: number;
+  totalCounts: number;
+}
 
 const shareFormatter = new Intl.NumberFormat("pt-BR", {
   style: "percent",
@@ -9,17 +26,17 @@ const shareFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 // Formats 0.837 as "83,7%".
-export function formatShare(share) {
+export function formatShare(share: number): string {
   return shareFormatter.format(share);
 }
 
-export function sumAmounts(entries) {
+export function sumAmounts(entries: Entry[]): number {
   return entries.reduce((total, entry) => total + entry.amountCents, 0);
 }
 
 // Returns a Map such as "mercado" => { cents: 40040, count: 2 }.
-export function totalsByCategory(entries) {
-  const totals = new Map();
+export function totalsByCategory(entries: Entry[]): Map<string, CategoryTotal> {
+  const totals = new Map<string, CategoryTotal>();
   for (const entry of entries) {
     const category = entry.category.toLowerCase();
     totals.set(category, {
@@ -30,7 +47,7 @@ export function totalsByCategory(entries) {
   return totals;
 }
 
-export function buildReport(entries, entryType = "gasto") {
+export function buildReport(entries: Entry[], entryType: EntryType = "gasto"): Report {
   const filteredEntries = entries.filter(byEntryType(entryType));
   const totalCents = sumAmounts(filteredEntries);
   const rows = [...totalsByCategory(filteredEntries)]
@@ -39,7 +56,7 @@ export function buildReport(entries, entryType = "gasto") {
   return { rows, totalCents, totalCounts: filteredEntries.length };
 }
 
-export function listCategories(entries) {
+export function listCategories(entries: Entry[]): string[] {
   const names = new Set(entries.map((entry) => entry.category.toLowerCase()));
   return [...names].toSorted((a, b) => a.localeCompare(b, "pt-BR"));
 }

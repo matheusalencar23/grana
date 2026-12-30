@@ -6,7 +6,7 @@ import { createEntry, calculateBalance, calculateTotals, compareByDate, compareB
 import { parseMonth, formatDate } from "./src/dates.ts";
 import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.ts";
 import { readOption, hasUnknownOption } from "./src/options.ts";
-import { buildReport, formatShare, listCategories } from "./src/reports.js";
+import { buildReport, formatShare, listCategories } from "./src/reports.ts";
 import { AppError, UsageError, ValidationError } from "./src/errors.ts";
 
 const ExitCode = Object.freeze({ FAILURE: 1, USAGE: 2 });
