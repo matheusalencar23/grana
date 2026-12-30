@@ -1,7 +1,7 @@
 // Grana: personal finance tracker for the terminal.
 // Usage: run "node app.js ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.ts";
-import { loadEntries, saveEntries } from "./src/storage.js";
+import { loadEntries, saveEntries } from "./src/storage.ts";
 import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.ts";
 import { parseMonth, formatDate } from "./src/dates.ts";
 import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.ts";
