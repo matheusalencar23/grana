@@ -1,5 +1,5 @@
 // Fills an empty data file with sample entries from two months.
-import { createEntry } from "../src/entries.js";
+import { createEntry } from "../src/entries.ts";
 import { loadEntries, saveEntries } from "../src/storage.js";
 
 const samples = [

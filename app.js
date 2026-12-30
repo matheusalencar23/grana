@@ -2,7 +2,7 @@
 // Usage: run "node app.js ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.ts";
 import { loadEntries, saveEntries } from "./src/storage.js";
-import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.js";
+import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.ts";
 import { parseMonth, formatDate } from "./src/dates.js";
 import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.js";
 import { readOption, hasUnknownOption } from "./src/options.js";
