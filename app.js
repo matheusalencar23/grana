@@ -3,9 +3,9 @@
 import { toCents, formatCents } from "./src/money.ts";
 import { loadEntries, saveEntries } from "./src/storage.js";
 import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.ts";
-import { parseMonth, formatDate } from "./src/dates.js";
-import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.js";
-import { readOption, hasUnknownOption } from "./src/options.js";
+import { parseMonth, formatDate } from "./src/dates.ts";
+import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.ts";
+import { readOption, hasUnknownOption } from "./src/options.ts";
 import { buildReport, formatShare, listCategories } from "./src/reports.js";
 import { AppError, UsageError, ValidationError } from "./src/errors.ts";
 

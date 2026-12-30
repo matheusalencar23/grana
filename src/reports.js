@@ -1,6 +1,6 @@
 // Report calculations. No printing here.
 
-import { byEntryType } from "./filters.js";
+import { byEntryType } from "./filters.ts";
 
 const shareFormatter = new Intl.NumberFormat("pt-BR", {
   style: "percent",
