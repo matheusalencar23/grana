@@ -1,6 +1,6 @@
 // Date helpers
 
-import { ValidationError } from "./errors.js";
+import { ValidationError } from "./errors.ts";
 
 // Expected date format.
 const MONTH_PATTERN = /^\d{1,2}\/\d{4}$/;

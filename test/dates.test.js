@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseMonth } from "../src/dates.js";
-import { ValidationError } from "../src/errors.js";
+import { ValidationError } from "../src/errors.ts";
 
 test("parseMonth converts mm/yyyy into an object { month, year } ", () => {
   assert.deepEqual(parseMonth("11/2026"), { month: 11, year: 2026 });

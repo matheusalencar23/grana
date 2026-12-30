@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toCents, formatCents } from "../src/money.js";
-import { ValidationError } from "../src/errors.js";
+import { toCents, formatCents } from "../src/money.ts";
+import { ValidationError } from "../src/errors.ts";
 
 test("toCents converts reais into integer cents", () => {
   assert.equal(toCents("45,90"), 4590);

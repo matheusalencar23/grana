@@ -1,7 +1,7 @@
 // Persists entries as JSON. GRANA_FILE overrides the default file, next to app.js.
 import { readFileSync, renameSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { StorageError } from "./errors.js";
+import { StorageError } from "./errors.ts";
 
 const DATA_FILE = process.env.GRANA_FILE || join(import.meta.dirname, "..", "grana-data.json");
 

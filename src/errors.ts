@@ -1,7 +1,7 @@
 // Expected errors. Their messages are shown to the user as is.
 
 export class AppError extends Error {
-  constructor(message, options) {
+  constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = this.constructor.name;
   }

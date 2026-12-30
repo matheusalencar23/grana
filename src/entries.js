@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ValidationError } from "./errors.js";
+import { ValidationError } from "./errors.ts";
 
 export function createEntry(type, amountCents, category) {
   if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
