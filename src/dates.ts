@@ -15,7 +15,7 @@ export function parseMonth(text: string): YearMonth {
   const trimmed = text.trim();
   const [month, year] = trimmed.split("/").map(Number);
 
-  if (!MONTH_PATTERN.test(trimmed) || month < 1 || month > 12 || year < 2000) {
+  if (!MONTH_PATTERN.test(trimmed) || !month || !year || month > 12 || year < 2000) {
     throw new ValidationError(`Mês inválido: "${text}". Exemplo: --mes=11/2026`);
   }
 

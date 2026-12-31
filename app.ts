@@ -105,8 +105,8 @@ try {
 
 function runCommand([typedName = "ajuda", ...args]: string[]): void {
   const commandName = Object.hasOwn(auxCommands, typedName) ? auxCommands[typedName] : typedName;
-  if (!isCommandName(commandName)) {
-    throw new UsageError(`Comando desconhecido: "${commandName}".\nUse "node app.ts ajuda" para ver os comandos.`);
+  if (!commandName || !isCommandName(commandName)) {
+    throw new UsageError(`Comando desconhecido: "${typedName}".\nUse "node app.ts ajuda" para ver os comandos.`);
   }
 
   const command = commands[commandName];
@@ -139,7 +139,7 @@ function readEntryType(args: string[]): EntryType | undefined {
   return type;
 }
 
-// Returns the list of filters, or Throws ValidationError if an option is invalid..
+// Returns the list of filters, or Throws ValidationError if an option is invalid.
 function buildFilters(args: string[]): Filter[] {
   const filters: Filter[] = [];
   const category = readOption(args, "categoria");
@@ -217,7 +217,7 @@ function printReport(args: string[]): void {
       `${category.padEnd(width)}  ${String(count).padStart(3)}x  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`,
     );
   }
-  console.log(`${"Total".padEnd(width)}  ${totalCounts}x  ${formatCents(totalCents).padStart(12)}`);
+  console.log(`${"Total".padEnd(width)}  ${String(totalCounts).padStart(3)}x  ${formatCents(totalCents).padStart(12)}`);
 }
 
 function printCategories(): void {
@@ -237,13 +237,14 @@ function printBalance(entries: Entry[]): void {
 function removeEntry(idText: string | undefined): void {
   const idPrefix = idText?.trim().toLowerCase();
   if (!idPrefix) {
-    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.ts extrato.");
+    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.ts extrato");
   }
 
   const entries = loadEntries();
   const matches = entries.filter((entry) => entry.id.startsWith(idPrefix));
+  const [removed] = matches;
 
-  if (matches.length === 0) {
+  if (!removed) {
     throw new ValidationError(`Nenhum lançamento com o id "${idPrefix}".`);
   }
 
@@ -251,7 +252,6 @@ function removeEntry(idText: string | undefined): void {
     throw new ValidationError(`O id "${idPrefix}" serve para ${matches.length} lançamentos. Digite mais caracteres.`);
   }
 
-  const [removed] = matches;
   const remaining = entries.filter((entry) => entry !== removed);
   saveEntries(remaining);
   console.log(
