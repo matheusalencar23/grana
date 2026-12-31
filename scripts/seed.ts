@@ -1,8 +1,8 @@
 // Fills an empty data file with sample entries from two months.
-import { createEntry } from "../src/entries.ts";
+import { createEntry, type EntryType } from "../src/entries.ts";
 import { loadEntries, saveEntries } from "../src/storage.ts";
 
-const samples = [
+const samples: [string, EntryType, number, string][] = [
   ["2026-12-05T09:00", "receita", 350000, "salário"],
   ["2026-12-10T18:30", "gasto", 21050, "mercado"],
   ["2026-11-05T09:00", "receita", 350000, "salário"],
