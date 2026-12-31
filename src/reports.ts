@@ -10,7 +10,7 @@ interface CategoryTotal {
 
 interface ReportRow extends CategoryTotal {
   category: string;
-  count: number; // from 0 to 1
+  share: number; // from 0 to 1
 }
 
 export interface Report {

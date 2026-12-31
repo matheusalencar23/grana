@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const APP_FILE = join(import.meta.dirname, "..", "app.js");
+const APP_FILE = join(import.meta.dirname, "..", "app.ts");
 
 let tempDir;
 let dataFile;

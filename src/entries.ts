@@ -38,7 +38,7 @@ export function createEntry(type: EntryType, amountCents: number, category: stri
 
   const categoryName = category?.trim();
   if (!categoryName) {
-    throw new ValidationError("Informe a categoria. Exemplo: node app.js gasto 45,90 mercado");
+    throw new ValidationError("Informe a categoria. Exemplo: node app.ts gasto 45,90 mercado");
   }
 
   return {

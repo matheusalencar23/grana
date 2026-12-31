@@ -1,4 +1,4 @@
-// Persists entries as JSON. GRANA_FILE overrides the default file, next to app.js.
+// Persists entries as JSON. GRANA_FILE overrides the default file, next to app.ts.
 import { readFileSync, renameSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { StorageError } from "./errors.ts";

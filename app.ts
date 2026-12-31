@@ -1,15 +1,32 @@
 // Grana: personal finance tracker for the terminal.
-// Usage: run "node app.js ajuda" (the help is generated from the command map).
+// Usage: run "node app.ts ajuda" (the help is generated from the command map).
 import { toCents, formatCents } from "./src/money.ts";
 import { loadEntries, saveEntries } from "./src/storage.ts";
-import { createEntry, calculateBalance, calculateTotals, compareByDate, compareByValue } from "./src/entries.ts";
+import {
+  createEntry,
+  calculateBalance,
+  calculateTotals,
+  compareByDate,
+  compareByValue,
+  type Entry,
+  type EntryType,
+  isEntryType,
+} from "./src/entries.ts";
 import { parseMonth, formatDate } from "./src/dates.ts";
-import { byCategory, byMonth, byEntryType, matchesAll } from "./src/filters.ts";
+import { byCategory, byMonth, byEntryType, matchesAll, type Filter } from "./src/filters.ts";
 import { readOption, hasUnknownOption } from "./src/options.ts";
 import { buildReport, formatShare, listCategories } from "./src/reports.ts";
 import { AppError, UsageError, ValidationError } from "./src/errors.ts";
 
 const ExitCode = Object.freeze({ FAILURE: 1, USAGE: 2 });
+
+interface Command {
+  usage: string;
+  description: string;
+  maxArgs: number;
+  run: (args: string[]) => void;
+}
+
 const commands = {
   gasto: {
     usage: "gasto <valor> <categoria>",
@@ -39,11 +56,13 @@ const commands = {
     usage: "categorias",
     description: "lista as categorias já usadas",
     run: printCategories,
+    maxArgs: 0,
   },
   saldo: {
     usage: "saldo",
     description: "mostra o saldo atual",
     run: () => printBalance(loadEntries()),
+    maxArgs: 0,
   },
   remover: {
     usage: "remover <id>",
@@ -55,18 +74,25 @@ const commands = {
     usage: "ajuda",
     description: "mostra esta ajuda",
     run: printHelp,
+    maxArgs: 0,
   },
-};
+} satisfies Record<string, Command>;
 
-const auxCommands = {
+type CommandName = keyof typeof commands;
+
+const auxCommands: Record<string, CommandName> = {
   "-h": "ajuda",
   "--help": "ajuda",
 };
 
-const sortOrders = {
+const sortOrders: Record<string, (a: Entry, b: Entry) => number> = {
   data: compareByDate,
   valor: compareByValue,
 };
+
+function isCommandName(name: string): name is CommandName {
+  return Object.hasOwn(commands, name);
+}
 
 try {
   runCommand(process.argv.slice(2));
@@ -77,22 +103,21 @@ try {
   process.exitCode = error instanceof UsageError ? ExitCode.USAGE : ExitCode.FAILURE;
 }
 
-function runCommand([typedName = "ajuda", ...args]) {
+function runCommand([typedName = "ajuda", ...args]: string[]): void {
   const commandName = Object.hasOwn(auxCommands, typedName) ? auxCommands[typedName] : typedName;
-  if (!Object.hasOwn(commands, commandName)) {
-    throw new UsageError(`Comando desconhecido: "${commandName}".\nUse "node app.js ajuda" para ver os comandos.`);
+  if (!isCommandName(commandName)) {
+    throw new UsageError(`Comando desconhecido: "${commandName}".\nUse "node app.ts ajuda" para ver os comandos.`);
   }
 
   const command = commands[commandName];
-  const maxArgs = command.maxArgs ?? 0;
-  if (args.length > maxArgs) {
-    throw new UsageError(`Argumentos demais para "${commandName}". Uso: node app.js ${command.usage}`);
+  if (args.length > command.maxArgs) {
+    throw new UsageError(`Argumentos demais para "${commandName}". Uso: node app.ts ${command.usage}`);
   }
 
   command.run(args);
 }
 
-function recordEntry(type, amountText, category) {
+function recordEntry(type: EntryType, amountText: string | undefined, category: string | undefined): void {
   const entry = createEntry(type, toCents(amountText), category);
   const entries = [...loadEntries(), entry];
   saveEntries(entries);
@@ -101,9 +126,22 @@ function recordEntry(type, amountText, category) {
   printBalance(entries);
 }
 
+// Reads --tipo. Throws ValidationError if it is neither gasto nor receita.
+function readEntryType(args: string[]): EntryType | undefined {
+  const text = readOption(args, "tipo");
+  if (text === undefined) return undefined;
+
+  const type = text.trim().toLowerCase();
+  if (!isEntryType(type)) {
+    throw new ValidationError(`Tipo inválido: "${text}". Use gasto ou receita.`);
+  }
+
+  return type;
+}
+
 // Returns the list of filters, or Throws ValidationError if an option is invalid..
-function buildFilters(args) {
-  const filters = [];
+function buildFilters(args: string[]): Filter[] {
+  const filters: Filter[] = [];
   const category = readOption(args, "categoria");
   if (category !== undefined) {
     filters.push(byCategory(category));
@@ -114,21 +152,17 @@ function buildFilters(args) {
     filters.push(byMonth(parseMonth(monthText)));
   }
 
-  const entryTypeText = readOption(args, "tipo");
-  const entryType = entryTypeText?.trim().toLowerCase();
+  const entryType = readEntryType(args);
   if (entryType !== undefined) {
-    if (entryType !== "gasto" && entryType !== "receita") {
-      throw new ValidationError(`Tipo inválido: "${entryTypeText}". Use gasto ou receita.`);
-    }
     filters.push(byEntryType(entryType));
   }
 
   return filters;
 }
 
-function printStatement(args) {
+function printStatement(args: string[]): void {
   if (hasUnknownOption(args, ["mes", "categoria", "tipo", "ordem"])) {
-    throw new UsageError(`Opção inválida. Uso: node app.js ${commands.extrato.usage}`);
+    throw new UsageError(`Opção inválida. Uso: node app.ts ${commands.extrato.usage}`);
   }
 
   const filters = buildFilters(args);
@@ -160,14 +194,13 @@ function printStatement(args) {
   }
 }
 
-function printReport(args) {
+function printReport(args: string[]): void {
   if (hasUnknownOption(args, ["mes", "tipo"])) {
-    throw new UsageError(`Opção inválida. Uso: node app.js ${commands.relatorio.usage}`);
+    throw new UsageError(`Opção inválida. Uso: node app.ts ${commands.relatorio.usage}`);
   }
 
   const filters = buildFilters(args);
-  const typeText = readOption(args, "tipo") ?? "gasto";
-  const type = typeText.trim().toLowerCase();
+  const type = readEntryType(args) ?? "gasto";
 
   const entries = loadEntries().filter(matchesAll(filters));
   const { rows, totalCents, totalCounts } = buildReport(entries, type);
@@ -187,13 +220,13 @@ function printReport(args) {
   console.log(`${"Total".padEnd(width)}  ${totalCounts}x  ${formatCents(totalCents).padStart(12)}`);
 }
 
-function printCategories() {
+function printCategories(): void {
   for (const category of listCategories(loadEntries())) {
     console.log(category);
   }
 }
 
-function printBalance(entries) {
+function printBalance(entries: Entry[]): void {
   const balanceCents = calculateBalance(entries);
   console.log(`Saldo: ${formatCents(balanceCents)}`);
   if (balanceCents < 0) {
@@ -201,10 +234,10 @@ function printBalance(entries) {
   }
 }
 
-function removeEntry(idText) {
+function removeEntry(idText: string | undefined): void {
   const idPrefix = idText?.trim().toLowerCase();
   if (!idPrefix) {
-    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.js extrato.");
+    throw new ValidationError("Informe o id. Veja os ids no extrato: node app.ts extrato.");
   }
 
   const entries = loadEntries();
@@ -227,9 +260,9 @@ function removeEntry(idText) {
   printBalance(remaining);
 }
 
-function printHelp() {
+function printHelp(): void {
   console.log("Grana: controle financeiro no terminal\n");
-  console.log("Uso: node app.js <comando> [argumentos]\n");
+  console.log("Uso: node app.ts <comando> [argumentos]\n");
   for (const command of Object.values(commands)) {
     console.log(`  ${command.usage}\n      ${command.description}`);
   }
