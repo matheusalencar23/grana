@@ -139,7 +139,7 @@ function readEntryType(args: string[]): EntryType | undefined {
   return type;
 }
 
-// Returns the list of filters, or Throws ValidationError if an option is invalid..
+// Returns the list of filters, or Throws ValidationError if an option is invalid.
 function buildFilters(args: string[]): Filter[] {
   const filters: Filter[] = [];
   const category = readOption(args, "categoria");
@@ -217,7 +217,7 @@ function printReport(args: string[]): void {
       `${category.padEnd(width)}  ${String(count).padStart(3)}x  ${formatCents(cents).padStart(12)}  ${formatShare(share).padStart(6)}`,
     );
   }
-  console.log(`${"Total".padEnd(width)}  ${totalCounts}x  ${formatCents(totalCents).padStart(12)}`);
+  console.log(`${"Total".padEnd(width)}  ${String(totalCounts).padStart(3)}x  ${formatCents(totalCents).padStart(12)}`);
 }
 
 function printCategories(): void {

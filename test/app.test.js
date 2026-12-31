@@ -68,7 +68,7 @@ for (const { args, status, message } of failures) {
 }
 
 for (const text of ["[{", "{}", '[{ "type": "abacaxi" }]']) {
-  test(`reports a corrupted data file whithout changing it: ${text}`, () => {
+  test(`reports a corrupted data file without changing it: ${text}`, () => {
     writeFileSync(dataFile, text);
     const result = runApp("gasto", "10", "mercado");
 

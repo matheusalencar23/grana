@@ -1,7 +1,7 @@
 {
   "name": "grana",
   "version": "0.5.0",
-  "description": "Personal finance trecker for the terminal",
+  "description": "Personal finance tracker for the terminal",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "test:coverage": "node --test --experimental-test-coverage",
     "format": "prettier . --write",
     "lint": "eslint .",
-    "check": "prettier . --check && eslint . && node --test"
+    "check": "prettier . --check && eslint . && tsc && node --test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
